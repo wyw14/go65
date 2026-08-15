@@ -1,0 +1,17 @@
+package extractor
+
+import (
+	"context"
+	"example.com/go65/entry"
+)
+
+func Process(ctx context.Context, values []entry.ArchiveEntry, deliver func(entry.ArchiveEntry) error) error {
+	seen := make(map[string]struct{}, len(values))
+	for _, value := range values {
+		select { case <-ctx.Done(): return ctx.Err(); default: }
+		seen[value.ID] = struct{}{}
+		if err := entry.Validate(value); err != nil { return err }
+		if err := deliver(value.Clone()); err != nil { return err }
+	}
+	return nil
+}
